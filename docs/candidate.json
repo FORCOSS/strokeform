@@ -1,0 +1,18 @@
+{
+  "totals": {
+    "known": 800,
+    "correct": 793,
+    "wrong_class": 1,
+    "rejected": 6,
+    "unknown": 800,
+    "false_accepts": 4
+  },
+  "errors": {
+    "valley -> cup": 4,
+    "arch -> ambiguous": 2,
+    "arch -> distant": 2,
+    "bridge -> distant": 1,
+    "trough -> ambiguous": 1,
+    "trough -> cup": 1
+  }
+}
