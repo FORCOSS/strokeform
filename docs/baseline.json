@@ -1,0 +1,26 @@
+{
+  "totals": {
+    "known": 800,
+    "correct": 576,
+    "wrong_class": 8,
+    "rejected": 216,
+    "unknown": 800,
+    "false_accepts": 68
+  },
+  "errors": {
+    "valley -> cup": 39,
+    "arch -> distant": 38,
+    "rise -> distant": 31,
+    "cup -> distant": 29,
+    "tent -> arch": 29,
+    "bridge -> ambiguous": 27,
+    "bridge -> distant": 24,
+    "trough -> distant": 23,
+    "fall -> distant": 19,
+    "trough -> ambiguous": 16,
+    "unwind -> distant": 5,
+    "loop -> distant": 4,
+    "bridge -> arch": 4,
+    "trough -> cup": 4
+  }
+}
