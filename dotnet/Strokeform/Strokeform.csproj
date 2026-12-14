@@ -8,11 +8,11 @@
     <Authors>FORCOSS</Authors>
     <Description>Direction-sensitive single-stroke gesture recognition.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../LICENSE" Pack="true" PackagePath="/" />
-    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="PACKAGE.md" Pack="true" PackagePath="/" />
     <None Include="../../models/default.json" Pack="true" PackagePath="models/" />
   </ItemGroup>
 </Project>
