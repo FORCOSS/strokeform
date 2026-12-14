@@ -9,17 +9,23 @@ public static class Stroke
     // Reject invalid or stationary paths before interpolating. Duplicate events are legal.
     public static Point[] Normalize(IReadOnlyList<Point> path)
     {
-        if (path.Count < 2) return [];
-        var lengths = new double[path.Count];
+        var points = new Point[Samples];
+        return TryNormalize(path, points) ? points : [];
+    }
+
+    internal static bool TryNormalize(IReadOnlyList<Point> path, Span<Point> points)
+    {
+        if (path.Count < 2) return false;
+        Span<double> lengths = path.Count <= 512 ? stackalloc double[path.Count] : new double[path.Count];
+        lengths[0] = 0;
         for (int i = 1; i < path.Count; i++)
         {
             double dx = path[i].X - path[i - 1].X, dy = path[i].Y - path[i - 1].Y;
             lengths[i] = lengths[i - 1] + Math.Sqrt(dx * dx + dy * dy);
         }
         double total = lengths[^1];
-        if (!double.IsFinite(total) || total < 1e-8) return [];
+        if (!double.IsFinite(total) || total < 1e-8) return false;
 
-        var points = new Point[Samples];
         int right = 1;
         for (int i = 0; i < Samples; i++)
         {
@@ -32,12 +38,20 @@ public static class Stroke
             points[i] = new(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t);
         }
 
-        double left = points.Min(p => p.X), top = points.Min(p => p.Y);
-        double width = points.Max(p => p.X) - left, height = points.Max(p => p.Y) - top;
+        double left = points[0].X, top = points[0].Y, maxX = left, maxY = top;
+        foreach (var p in points)
+        {
+            left = Math.Min(left, p.X);
+            top = Math.Min(top, p.Y);
+            maxX = Math.Max(maxX, p.X);
+            maxY = Math.Max(maxY, p.Y);
+        }
+        double width = maxX - left, height = maxY - top;
         double scale = Math.Max(width, height);
-        if (scale < 1e-8) return [];
-        return points.Select(p => new Point(
-            (p.X - left - width / 2) / scale,
-            (p.Y - top - height / 2) / scale)).ToArray();
+        if (scale < 1e-8) return false;
+        for (int i = 0; i < Samples; i++)
+            points[i] = new Point((points[i].X - left - width / 2) / scale,
+                                  (points[i].Y - top - height / 2) / scale);
+        return true;
     }
 }

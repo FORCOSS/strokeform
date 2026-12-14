@@ -3,7 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace Strokeform;
 
-public sealed record Candidate(string Label, double Score);
+public readonly record struct Decision(string? Label, string Reason, int Count);
+public readonly record struct Candidate(string Label, double Score);
 public sealed record Match(string? Label, string Reason, Candidate[] Ranking);
 
 public sealed class Recognizer
@@ -53,18 +54,39 @@ public sealed class Recognizer
 
     public string Export() => JsonSerializer.Serialize(model, Json);
 
+    public int ClassCount => centers.Count;
+
     public Match Predict(IReadOnlyList<Point> path)
     {
-        var input = Stroke.Normalize(path);
-        if (input.Length == 0) return new(null, "invalid", []);
-        var ranking = centers.Select(pair => new Candidate(pair.Key, pair.Value.Max(unit => Score(input, unit))))
-            .OrderByDescending(c => c.Score).ThenBy(c => c.Label, StringComparer.Ordinal).ToArray();
-        if (ranking[0].Score < model.Threshold) return new(null, "distant", ranking);
-        if (ranking[0].Score - ranking[1].Score < model.Margin) return new(null, "ambiguous", ranking);
-        return new(ranking[0].Label, "matched", ranking);
+        var ranking = new Candidate[ClassCount];
+        var decision = PredictInto(path, ranking);
+        return new(decision.Label, decision.Reason, decision.Count == 0 ? [] : ranking);
     }
 
-    private double Score(Point[] input, Point[] center)
+    /// <summary>Reuse a ClassCount-sized buffer. Only the first Count entries are valid.</summary>
+    public Decision PredictInto(IReadOnlyList<Point> path, Span<Candidate> ranking)
+    {
+        if (ranking.Length < ClassCount) throw new ArgumentException("Ranking buffer too small");
+        Span<Point> input = stackalloc Point[Stroke.Samples];
+        if (!Stroke.TryNormalize(path, input)) return new(null, "invalid", 0);
+
+        int count = 0;
+        double divisor = 2 * Stroke.Samples * model.Sigma * model.Sigma;
+        foreach (var (label, units) in centers)
+        {
+            double best = double.PositiveInfinity;
+            foreach (var unit in units)
+                best = Math.Min(best, SquaredDistance(input, unit));
+            ranking[count++] = new(label, Math.Exp(-best / divisor));
+        }
+        ranking[..count].Sort(static (a, b) => a.Score != b.Score
+            ? b.Score.CompareTo(a.Score) : string.CompareOrdinal(a.Label, b.Label));
+        if (ranking[0].Score < model.Threshold) return new(null, "distant", count);
+        if (ranking[0].Score - ranking[1].Score < model.Margin) return new(null, "ambiguous", count);
+        return new(ranking[0].Label, "matched", count);
+    }
+
+    private static double SquaredDistance(ReadOnlySpan<Point> input, Point[] center)
     {
         double sum = 0;
         for (int i = 0; i < input.Length; i++)
@@ -72,6 +94,6 @@ public sealed class Recognizer
             double dx = input[i].X - center[i].X, dy = input[i].Y - center[i].Y;
             sum += dx * dx + dy * dy;
         }
-        return Math.Exp(-sum / (2 * Stroke.Samples * model.Sigma * model.Sigma));
+        return sum;
     }
 }

@@ -1,6 +1,12 @@
 using System.Text.Json;
 using Strokeform;
 
+if (args is ["--benchmark"])
+{
+    Benchmark.Run(File.ReadAllText("models/default.json"));
+    return;
+}
+
 var recognizer = new Recognizer(File.ReadAllText(args.Length > 0 ? args[0] : "models/default.json"));
 if (args.Length < 2)
 {
