@@ -18,6 +18,9 @@ try {
   const get = (id) => page.locator("#" + id).textContent();
   const click = (id) => page.locator("#" + id).click();
   assert.equal(await get("winner"), "Loop");
+  await click("help");
+  assert.ok(await page.locator("#guide").isVisible());
+  await page.keyboard.press("Escape");
   for (const name of [
     "loop",
     "unwind",

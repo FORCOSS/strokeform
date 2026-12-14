@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Strokeform · Gesture playground</title>
+    <title>Strokeform · Gesture sketchbook</title>
     <style>
       /*STYLE*/
     </style>
@@ -23,14 +23,14 @@
           >Strokeform
         </div>
         <div class="tools">
-          <span class="status"><i></i>On device</span>
+          <button id="help" aria-label="How to draw">How to draw</button>
           <button id="import" title="Import model" aria-label="Import model">
             <svg viewBox="0 0 24 24">
               <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" />
             </svg>
           </button>
           <input id="file" type="file" accept=".json,application/json" hidden />
-          <button id="export">
+          <button id="export" aria-label="Export model">
             <svg viewBox="0 0 24 24">
               <path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
             >Export model
@@ -39,33 +39,81 @@
       </div>
     </header>
     <main class="wrap">
-      <section class="intro">
-        <h1>Gesture playground</h1>
-        <p>
-          Draw in one continuous stroke. Lift your finger or pointer to see the
-          closest match.
-        </p>
-      </section>
       <div class="workspace">
+        <div class="spine" aria-hidden="true"></div>
+        <svg
+          class="pencil"
+          width="32"
+          height="360"
+          viewBox="0 0 32 360"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="metal">
+              <stop stop-color="#706048" />
+              <stop offset=".14" stop-color="#d1af73" />
+              <stop offset=".32" stop-color="#fffbe1" />
+              <stop offset=".5" stop-color="#dab881" />
+              <stop offset=".8" stop-color="#956d35" />
+              <stop offset="1" stop-color="#533923" />
+            </linearGradient>
+            <linearGradient id="wood">
+              <stop stop-color="#e1af77" />
+              <stop offset=".3" stop-color="#ffdea1" />
+              <stop offset=".9" stop-color="#a36c46" />
+            </linearGradient>
+          </defs>
+          <rect x="3" width="26" height="31" rx="6" fill="#ec7863" />
+          <path d="M5 6q0-5 5-5v21H5" fill="#ffab98" />
+          <path d="M22 1q7 0 7 6v14h-7" fill="#b84837" />
+          <path d="M3 310L16 359 29 310V32H3" fill="url(#wood)" />
+          <path
+            d="M3 34H29V312Q25 301 21 312Q16 303 10 313Q6 302 3 312Z"
+            fill="#ffb512"
+          />
+          <path d="M3 34h7v279q-4-10-7-1" fill="#ffdf63" />
+          <path d="M21 34h8v278q-4-10-8 0" fill="#bc5b0d" />
+          <path d="M13 347q3-3 6 0l-3 12z" fill="#24202a" />
+          <rect x="2" y="18" width="28" height="25" rx="2" fill="url(#metal)" />
+          <path
+            d="M2 21H30M2 24H30M2 37H30M2 40H30"
+            stroke="#543719"
+            opacity=".55"
+          />
+          <text
+            transform="translate(14 84) rotate(90)"
+            font-size="7"
+            font-weight="bold"
+            letter-spacing="2"
+            fill="#853f07"
+          >
+            STROKEFORM · HB
+          </text>
+        </svg>
         <section class="board">
+          <div class="boardTitle">
+            <h1>Draw a gesture</h1>
+            <p>One stroke, from start to finish.</p>
+          </div>
           <div class="stage">
             <canvas
               id="canvas"
               aria-label="Single-stroke drawing area. Alternatively, choose a sample from the library."
             ></canvas>
-            <span class="tag" id="source">Sample</span>
+            <span class="tag" id="source" hidden>Sample</span>
+            <div id="prompt" hidden>Draw a gesture here</div>
+          </div>
+          <div class="bar">
             <button id="clear">
               <svg viewBox="0 0 24 24">
                 <path d="m3 14 11-11 7 7-10 10H9l-6-6Zm5-5 7 7m-5 4h11" /></svg
               >Clear
             </button>
-            <div id="prompt" hidden>Draw a gesture here</div>
-          </div>
-          <div class="bar">
+
             <button id="replay">
               <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" /></svg>Replay
             </button>
-            <span class="legend"><i></i>Start <i></i>End</span>
+
             <label
               ><input id="dots" type="checkbox" role="switch" />Show 48
               points</label
@@ -73,15 +121,11 @@
           </div>
         </section>
         <section class="result" aria-label="Recognition result">
-          <div class="cap">
-            <svg viewBox="0 0 24 24">
-              <path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M7 12l3 3 7-7" /></svg
-            >Recognition
-          </div>
+          <div class="cap">Recognition</div>
           <div class="decision" aria-live="polite">
             <strong id="winner"></strong><span id="reason"></span>
           </div>
-          <div class="heading">Similarity</div>
+          <div class="heading">Closest shapes</div>
           <div id="scores"></div>
           <button id="teach">
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Teach
@@ -92,8 +136,8 @@
       <div id="message" role="status"></div>
       <section class="library">
         <div class="row">
-          <h2>Gesture library</h2>
-          <span>Choose a sample to try it</span>
+          <h2>Gesture cards</h2>
+          <span>Pick a card to try it</span>
         </div>
         <div id="library"></div>
       </section>
@@ -101,6 +145,25 @@
         <span id="summary"></span><button id="reset">Reset model</button>
       </footer>
     </main>
+    <dialog id="guide">
+      <form method="dialog">
+        <h2>How to draw</h2>
+        <p>
+          Pick a card, then press Replay to follow the pen. Start at the open
+          circle and draw to the solid dot without lifting. Try drawing Loop
+          backwards to get Unwind.
+        </p>
+        <p>
+          Draw over a sample to replace it. The percentages show similarity to
+          each class. A weak match or a close tie returns Unknown.
+        </p>
+        <p>
+          Teach a stroke to add your own example. Your drawings stay in this tab
+          until you export a model. Import a saved file with the upload button.
+        </p>
+        <button class="primary">Got it</button>
+      </form>
+    </dialog>
     <dialog id="dialog">
       <form method="dialog">
         <h2>Teach this stroke</h2>

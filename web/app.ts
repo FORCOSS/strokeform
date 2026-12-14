@@ -1,3 +1,4 @@
+import { paper, ink } from "./paper";
 import {
   Recognizer,
   normalize,
@@ -10,6 +11,8 @@ import initial from "../models/default.json";
 const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const button = (id: string) => byId<HTMLButtonElement>(id);
+paper();
+button("help").onclick = () => byId<HTMLDialogElement>("guide").showModal();
 const canvas = byId<HTMLCanvasElement>("canvas");
 const ctx = canvas.getContext("2d")!;
 const dots = byId<HTMLInputElement>("dots");
@@ -57,7 +60,7 @@ function paint(progress = 1) {
   const points =
     progress === 1 ? full : resample(full).slice(0, Math.ceil(48 * progress));
   if (!points.length) return;
-  const blue = "#384df2";
+  const blue = "#193da8";
   function circle(
     [x, y]: Point,
     r: number,
@@ -73,16 +76,11 @@ function paint(progress = 1) {
     ctx.strokeStyle = border;
     ctx.stroke();
   }
-  ctx.beginPath();
-  for (const [x, y] of points) ctx.lineTo(x, y);
-  ctx.lineWidth = canvas.clientWidth > 500 ? 7 : 5;
-  ctx.lineCap = ctx.lineJoin = "round";
-  ctx.strokeStyle = blue;
-  ctx.stroke();
+  ink(ctx, points, blue, canvas.clientWidth > 500 ? 13 : 10);
   if (dots.checked && progress === 1)
     for (const p of resample(points)) circle(p, 3, "white", blue, 1.5);
-  circle(points[0], 7, "white", blue, 4);
-  circle(points.at(-1)!, 8, blue, "white", 2);
+  circle(points[0], 6, "#fffaf0", blue, 3);
+  circle(points.at(-1)!, 6, blue, blue, 1);
 }
 
 function update() {
@@ -157,7 +155,7 @@ function library() {
     const [u, v] = coords.at(-1)!;
     const el = document.createElement("button");
     el.value = name;
-    el.innerHTML = `<svg viewBox="0 0 64 52" aria-hidden="true"><polyline points="${coords.join(" ")}" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="3.1" fill="white" stroke="currentColor" stroke-width="2"/><circle cx="${u}" cy="${v}" r="3.7" fill="currentColor"/></svg>`;
+    el.innerHTML = `<svg viewBox="0 0 64 52" aria-hidden="true"><polyline pathLength="1" points="${coords.join(" ")}" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="3.1" fill="white" stroke="currentColor" stroke-width="2"/><circle cx="${u}" cy="${v}" r="3.7" fill="currentColor"/></svg>`;
     el.append(title(name));
     el.onclick = () => show(name, stroke);
     byId("library").append(el);
