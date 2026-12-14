@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Strokeform · Gesture playground</title>
+    <style>
+      /*STYLE*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap header">
+        <div class="brand">
+          <svg width="37" height="34" viewBox="0 0 42 38" aria-hidden="true">
+            <path
+              d="M3 30 Q12 30 24 11 C33 -5 12 3 14 23 S36 27 39 17"
+              stroke="currentColor"
+              stroke-width="5.6"
+              stroke-linecap="round"
+              fill="none"
+            /></svg
+          >Strokeform
+        </div>
+        <div class="tools">
+          <span class="status"><i></i>On device</span>
+          <button id="import" title="Import model" aria-label="Import model">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" />
+            </svg>
+          </button>
+          <input id="file" type="file" accept=".json,application/json" hidden />
+          <button id="export">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+            >Export model
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="intro">
+        <h1>Gesture playground</h1>
+        <p>
+          Draw in one continuous stroke. Lift your finger or pointer to see the
+          closest match.
+        </p>
+      </section>
+      <div class="workspace">
+        <section class="board">
+          <div class="stage">
+            <canvas
+              id="canvas"
+              aria-label="Single-stroke drawing area. Alternatively, choose a sample from the library."
+            ></canvas>
+            <span class="tag" id="source">Sample</span>
+            <button id="clear">
+              <svg viewBox="0 0 24 24">
+                <path d="m3 14 11-11 7 7-10 10H9l-6-6Zm5-5 7 7m-5 4h11" /></svg
+              >Clear
+            </button>
+            <div id="prompt" hidden>Draw a gesture here</div>
+          </div>
+          <div class="bar">
+            <button id="replay">
+              <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8Z" /></svg>Replay
+            </button>
+            <span class="legend"><i></i>Start <i></i>End</span>
+            <label
+              ><input id="dots" type="checkbox" role="switch" />Show 48
+              points</label
+            >
+          </div>
+        </section>
+        <section class="result" aria-label="Recognition result">
+          <div class="cap">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M7 12l3 3 7-7" /></svg
+            >Recognition
+          </div>
+          <div class="decision" aria-live="polite">
+            <strong id="winner"></strong><span id="reason"></span>
+          </div>
+          <div class="heading">Similarity</div>
+          <div id="scores"></div>
+          <button id="teach">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Teach
+            this stroke
+          </button>
+        </section>
+      </div>
+      <div id="message" role="status"></div>
+      <section class="library">
+        <div class="row">
+          <h2>Gesture library</h2>
+          <span>Choose a sample to try it</span>
+        </div>
+        <div id="library"></div>
+      </section>
+      <footer>
+        <span id="summary"></span><button id="reset">Reset model</button>
+      </footer>
+    </main>
+    <dialog id="dialog">
+      <form method="dialog">
+        <h2>Teach this stroke</h2>
+        <p>
+          Add the current stroke to a class. Export your model to keep changes
+          after reload.
+        </p>
+        <label for="class">Gesture</label>
+        <select id="class"></select>
+        <div class="tools">
+          <button value="cancel">Cancel</button
+          ><button value="add" class="primary">Add example</button>
+        </div>
+      </form>
+    </dialog>
+    <script>
+      /*APP*/
+    </script>
+  </body>
+</html>
