@@ -1,0 +1,30 @@
+{
+  "name": "@forcoss/strokeform",
+  "version": "0.1.0-rc.1",
+  "description": "Portable, direction-sensitive recognition of single-stroke gestures",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./model": "./models/default.json"
+  },
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "models/default.json"
+  ],
+  "scripts": {
+    "build": "tsc && tsc --noEmit --resolveJsonModule --strict --module esnext --moduleResolution bundler --target es2022 web/app.ts && esbuild web/app.ts --bundle --outfile=dist/app.js --target=es2022 --minify && node web/standalone.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "prepack": "npm run build",
+    "test:ui": "npm run build && node tests/playground.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0",
+    "typescript": "5.9.3"
+  }
+}
