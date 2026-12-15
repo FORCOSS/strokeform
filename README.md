@@ -4,6 +4,13 @@ Recognize a gesture from one ordered list of 2D points. C#, TypeScript and Pytho
 
 **0.1.0-rc.1** · Eight example gestures · MIT · No runtime packages or network calls
 
+**[Draw a gesture ↗](https://forcoss.github.io/strokeform/)** · [Watch the demo](https://forcoss.github.io/strokeform/demo.mp4) · [Sketchbook](docs/sketchbook.png) · [48 samples](docs/rise.png)
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/sketchbook.png">
+  <img src="docs/preview.webp" width="800" alt="Drawing a step, recognizing Rise and replaying two other gestures in Strokeform.">
+</picture>
+
 ## Try it
 
 Run commands from the repository root. Each runtime works independently. Use Node.js 22.12+ with npm for the sketchbook, .NET SDK 10 for C#, or Python 3.10+ for evaluation.
