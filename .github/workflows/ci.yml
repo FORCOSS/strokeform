@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Install and test TypeScript / JS
+        run: |
+          npm ci
+          npm test
+      - name: Build and pack .NET library (net10.0, net8.0, netstandard2.1)
+        run: |
+          dotnet build dotnet/Strokeform -c Release
+          dotnet pack dotnet/Strokeform -c Release -o dist
+          unzip -l dist/*.nupkg
+      - name: Run cross-runtime parity check
+        run: python3 python/check.py
+      - name: Verify Python evaluation and API
+        run: |
+          python3 python/evaluate.py baseline > /dev/null
+          python3 python/evaluate.py > /dev/null
+          python3 python/personalize.py > /dev/null
+          python3 python/evaluate.py models/default.json --data tests/labeled.json > /dev/null
+          python3 -c '
+          import json, sys
+          from pathlib import Path
+          sys.path.insert(0, "python")
+          from strokeform import Recognizer
+
+          model = json.loads(Path("models/default.json").read_text())
+          r = Recognizer(model)
+          spiral = [[0, 0], [100, 0], [100, 100], [20, 100], [20, 35], [70, 35]]
+          r.add_class("spiral", spiral)
+          assert r.predict(spiral)["label"] == "spiral"
+          exported = r.export()
+          assert "spiral" in exported["classes"]
+          exported["classes"]["spiral"].append([[0, 0], [1, 1]])
+          assert len(r.export()["classes"]["spiral"]) == 1
+          assert Recognizer(r.export()).predict(spiral)["label"] == "spiral"
+          for bad in ("", "Spiral", "1bad", "bad_name", "a" * 33, "rise"):
+              try:
+                  r.add_class(bad, spiral)
+                  raise AssertionError(f"Expected ValueError for {bad!r}")
+              except ValueError:
+                  pass
+          try:
+              r.add_example("missing", spiral)
+              raise AssertionError("Expected ValueError for missing")
+          except ValueError:
+              pass
+          print("Python API checks OK")
+          '
+      - name: Smoke-test .NET Demo
+        run: dotnet run -c Release --project dotnet/Demo
+      - name: Pack npm package
+        run: |
+          npm pack --pack-destination dist
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: strokeform-dist
+          path: |
+            dist/playground.html
+            dist/*.nupkg
+            dist/*.tgz

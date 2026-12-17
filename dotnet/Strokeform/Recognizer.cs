@@ -23,9 +23,11 @@ public sealed class Recognizer
             model.Sigma is < 0.001 or > 1 || model.Threshold is <= 0 or > 1 ||
             model.Margin is <= 0 or > 1 || model.Classes is not { Count: >= 2 })
             throw new ArgumentException("Invalid model");
-        foreach (var (label, paths) in model.Classes)
+        foreach (var entry in model.Classes)
         {
-            if (!Regex.IsMatch(label, @"\A[a-z][a-z0-9-]{0,31}\z") || paths is not { Length: > 0 })
+            var label = entry.Key;
+            var paths = entry.Value;
+            if (!IsValidLabel(label) || paths is not { Length: > 0 })
                 throw new ArgumentException("Invalid class");
             centers[label] = [];
             foreach (var path in paths)
@@ -37,11 +39,27 @@ public sealed class Recognizer
         }
     }
 
+    public void AddClass(string label, IReadOnlyList<Point> path)
+    {
+        if (string.IsNullOrEmpty(label) || !IsValidLabel(label))
+            throw new ArgumentException("Invalid class");
+        if (centers.ContainsKey(label))
+            throw new ArgumentException("Class already exists");
+        if (path is null) throw new ArgumentNullException(nameof(path));
+        var copy = path.ToArray();
+        var points = Stroke.Normalize(copy);
+        if (points.Length == 0) throw new ArgumentException("Invalid stroke");
+        centers[label] = [points];
+        model.Classes[label] = [ToRaw(copy)];
+    }
+
     public void AddExample(string label, IReadOnlyList<Point> path)
     {
+        if (label is null) throw new ArgumentException("Unknown class");
+        if (path is null) throw new ArgumentNullException(nameof(path));
         var copy = path.ToArray();
         AddUnit(label, copy);
-        model.Classes[label] = [.. model.Classes[label], copy.Select(p => new[] { p.X, p.Y }).ToArray()];
+        model.Classes[label] = [.. model.Classes[label], ToRaw(copy)];
     }
 
     private void AddUnit(string label, Point[] path)
@@ -50,6 +68,17 @@ public sealed class Recognizer
         var points = Stroke.Normalize(path);
         if (points.Length == 0) throw new ArgumentException("Invalid stroke");
         units.Add(points);
+    }
+
+    private static bool IsValidLabel(string label) =>
+        Regex.IsMatch(label, @"\A[a-z][a-z0-9-]{0,31}\z");
+
+    private static double[][] ToRaw(Point[] path)
+    {
+        var raw = new double[path.Length][];
+        for (int i = 0; i < path.Length; i++)
+            raw[i] = [path[i].X, path[i].Y];
+        return raw;
     }
 
     public string Export() => JsonSerializer.Serialize(model, Json);
@@ -72,19 +101,42 @@ public sealed class Recognizer
 
         int count = 0;
         double divisor = 2 * Stroke.Samples * model.Sigma * model.Sigma;
-        foreach (var (label, units) in centers)
+        foreach (var entry in centers)
         {
             double best = double.PositiveInfinity;
-            foreach (var unit in units)
+            foreach (var unit in entry.Value)
                 best = Math.Min(best, SquaredDistance(input, unit));
-            ranking[count++] = new(label, Math.Exp(-best / divisor));
+            ranking[count++] = new(entry.Key, Math.Exp(-best / divisor));
         }
-        ranking[..count].Sort(static (a, b) => a.Score != b.Score
-            ? b.Score.CompareTo(a.Score) : string.CompareOrdinal(a.Label, b.Label));
+#if NETSTANDARD2_1
+        SortRanking(ranking.Slice(0, count));
+#else
+        ranking.Slice(0, count).Sort(static (a, b) => CompareCandidates(a, b));
+#endif
         if (ranking[0].Score < model.Threshold) return new(null, "distant", count);
         if (ranking[0].Score - ranking[1].Score < model.Margin) return new(null, "ambiguous", count);
         return new(ranking[0].Label, "matched", count);
     }
+
+    private static int CompareCandidates(Candidate a, Candidate b) =>
+        a.Score != b.Score ? b.Score.CompareTo(a.Score) : string.CompareOrdinal(a.Label, b.Label);
+
+#if NETSTANDARD2_1
+    private static void SortRanking(Span<Candidate> items)
+    {
+        for (int i = 1; i < items.Length; i++)
+        {
+            var current = items[i];
+            int j = i - 1;
+            while (j >= 0 && CompareCandidates(items[j], current) > 0)
+            {
+                items[j + 1] = items[j];
+                j--;
+            }
+            items[j + 1] = current;
+        }
+    }
+#endif
 
     private static double SquaredDistance(ReadOnlySpan<Point> input, Point[] center)
     {

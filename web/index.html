@@ -142,7 +142,11 @@
         <div id="library"></div>
       </section>
       <footer>
-        <span id="summary"></span><button id="reset">Reset model</button>
+        <span id="summary"></span>
+        <div class="footer-actions">
+          <button id="undoTeach" disabled>Undo teach</button>
+          <button id="reset">Reset model</button>
+        </div>
       </footer>
     </main>
     <dialog id="guide">
@@ -158,8 +162,9 @@
           each class. A weak match or a close tie returns Unknown.
         </p>
         <p>
-          Teach a stroke to add your own example. Your drawings stay in this tab
-          until you export a model. Import a saved file with the upload button.
+          Teach a stroke to add your own example or create a new class. Your
+          drawings stay in this tab until you export a model. Import a saved
+          file with the upload button.
         </p>
         <button class="primary">Got it</button>
       </form>
@@ -168,13 +173,25 @@
       <form method="dialog">
         <h2>Teach this stroke</h2>
         <p>
-          Add the current stroke to a class. Export your model to keep changes
-          after reload.
+          Add the current stroke to an existing or new class. Export your model
+          to keep changes after reload.
         </p>
         <label for="class">Gesture</label>
         <select id="class"></select>
+        <div id="newClassWrap" hidden>
+          <label for="newClass">New class name</label>
+          <input
+            id="newClass"
+            type="text"
+            placeholder="e.g. spiral"
+            maxlength="32"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <p id="newClassHint" class="field-hint" aria-live="polite"></p>
+        </div>
         <div class="tools">
-          <button value="cancel">Cancel</button
+          <button type="button" value="cancel">Cancel</button
           ><button value="add" class="primary">Add example</button>
         </div>
       </form>

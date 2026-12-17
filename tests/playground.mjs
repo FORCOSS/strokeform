@@ -76,6 +76,73 @@ try {
   ]);
   assert.equal(await get("winner"), "Unknown");
   await click("teach");
+  assert.equal(await page.locator("#newClass").isVisible(), false);
+  await page.selectOption("#class", "rise");
+  await page.locator("button[value=add]").click();
+  await page.waitForFunction(
+    () => document.querySelector("#winner").textContent === "Rise",
+  );
+  assert.match(await get("summary"), /73 examples/);
+  assert.equal(await page.locator("#undoTeach").isDisabled(), false);
+
+  // Undo teaching an example restores previous state
+  await click("undoTeach");
+  await page.waitForFunction(
+    () => document.querySelector("#winner").textContent === "Unknown",
+  );
+  assert.match(await get("summary"), /72 examples/);
+  assert.equal(await page.locator("#undoTeach").isDisabled(), true);
+  assert.equal(await page.locator("#reset").isDisabled(), true);
+
+  // Draw a distinct stroke and create a new gesture class
+  const spiral = [
+    [0, 0],
+    [180, 0],
+    [180, 180],
+    [40, 180],
+    [40, 60],
+    [120, 60],
+  ];
+  await draw(spiral);
+  assert.equal(await get("winner"), "Unknown");
+  await click("teach");
+  await page.selectOption("#class", "__new__");
+  assert.equal(await page.locator("#newClass").isVisible(), true);
+  await page.fill("#newClass", "Bad_Name");
+  assert.equal(await page.locator("button[value=add]").isDisabled(), true);
+  assert.equal(await page.locator("#newClass").getAttribute("aria-invalid"), "true");
+  await page.fill("#newClass", "rise");
+  assert.equal(await page.locator("button[value=add]").isDisabled(), true);
+  await page.fill("#newClass", "spiral");
+  assert.equal(await page.locator("button[value=add]").isDisabled(), false);
+  assert.equal(await page.locator("#newClass").getAttribute("aria-invalid"), "false");
+  await page.locator("button[value=add]").click();
+  await page.waitForFunction(
+    () => document.querySelector("#winner").textContent === "Spiral",
+  );
+  assert.match(await get("summary"), /9 classes · 73 examples/);
+  assert.equal(
+    await page.locator('#library button[value="spiral"]').getAttribute("aria-pressed"),
+    "true",
+  );
+
+  // Undo creating a class removes its card and reverts class count
+  await click("undoTeach");
+  await page.waitForFunction(
+    () => document.querySelector("#winner").textContent === "Unknown",
+  );
+  assert.equal(await page.locator('#library button[value="spiral"]').count(), 0);
+  assert.match(await get("summary"), /8 classes · 72 examples/);
+
+  // Re-teach the personal step to test export, reset, import and beforeunload on reload
+  await draw([
+    [0, 80],
+    [140, 80],
+    [140, 0],
+    [200, 0],
+  ]);
+  assert.equal(await get("winner"), "Unknown");
+  await click("teach");
   await page.selectOption("#class", "rise");
   await page.locator("button[value=add]").click();
   await page.waitForFunction(
@@ -99,10 +166,32 @@ try {
   await page.waitForFunction(() =>
     document.querySelector("#message").textContent.includes("Cannot"),
   );
+  let sawBeforeUnload = false;
+  page.once("dialog", (d) => {
+    if (d.type() === "beforeunload") sawBeforeUnload = true;
+  });
   await page.reload();
+  assert.equal(sawBeforeUnload, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(150);
   await page.screenshot({ path: "dist/mobile.png", fullPage: true });
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    390,
+  );
+  await draw(spiral);
+  await click("teach");
+  await page.selectOption("#class", "__new__");
+  await page.fill("#newClass", "spiral");
+  await page.locator("button[value=add]").click();
+  await page.waitForFunction(
+    () => document.querySelector("#winner").textContent === "Spiral",
+  );
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    390,
+  );
+  await click("undoTeach");
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth),
     390,

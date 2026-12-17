@@ -2,7 +2,7 @@
 
 Recognize a gesture from one ordered list of 2D points. C#, TypeScript and Python read the same JSON model. The offline sketchbook lets you draw, inspect the 48 samples, replay a stroke and teach a personal variation.
 
-**0.1.0-rc.1** · Eight example gestures · MIT · No runtime packages or network calls
+**0.1.0** · Eight example gestures · MIT · No runtime packages or network calls
 
 **[Draw a gesture ↗](https://forcoss.github.io/strokeform/)** · [Watch the demo](https://forcoss.github.io/strokeform/demo.mp4) · [Sketchbook](docs/sketchbook.png) · [48 samples](docs/rise.png)
 
@@ -13,7 +13,7 @@ Recognize a gesture from one ordered list of 2D points. C#, TypeScript and Pytho
 
 ## Try it
 
-Run commands from the repository root. Each runtime works independently. Use Node.js 22.12+ with npm for the sketchbook, .NET SDK 10 for C#, or Python 3.10+ for evaluation.
+Run commands from the repository root. Each runtime works independently. Use Node.js 22.12+ with npm for the sketchbook, .NET 8, .NET 10, or .NET Standard 2.1 (Unity) for C# (with .NET SDK 10 to build all targets and run the demo), or Python 3.10+ for evaluation.
 
 ```sh
 npm ci
@@ -22,7 +22,7 @@ npm run build
 
 Open `dist/playground.html` directly in a modern browser. You can move this single file anywhere. Select **Loop**, press **Replay**, then draw from the solid dot back to the open circle to get **Unwind**. Draw a diagonal to see a rejection. Turn on **Show 48 points** to see how drawing speed is removed.
 
-Use **Teach this stroke** to assign the current path to a class. Reloading clears changes. **Export model** saves the whole model, including the coordinates you added. Use the upload icon to restore it. The sketchbook accepts up to 2 MB, 32 classes and 10,000 points in each class's first example. Keep personal files private unless you intend to share those strokes.
+Use **Teach this stroke** to assign the current path to an existing class or choose **`+ New class…`** to add a new gesture card. Use **Undo teach** in the footer to revert recent edits. Reloading prompts before discarding unsaved edits and resets to the bundled model. **Export model** saves the whole model, including the coordinates you added. Use the upload icon to restore it. The sketchbook accepts up to 2 MB, 32 classes and 10,000 points in each class's first example. Keep personal files private unless you intend to share those strokes.
 
 ### C#
 
@@ -31,7 +31,7 @@ dotnet run --project dotnet/Demo
 # rise (matched)
 ```
 
-Reference `dotnet/Strokeform/Strokeform.csproj` and supply the model file at runtime. The NuGet archive also includes `models/default.json` at its root.
+`Strokeform` targets `net10.0`, `net8.0`, and `netstandard2.1` (for Unity and older hosts). Reference `dotnet/Strokeform/Strokeform.csproj` and supply the model file at runtime. The NuGet archive also includes `models/default.json` at its root.
 
 ```csharp
 using Strokeform;
@@ -46,7 +46,7 @@ Decision result = reader.PredictInto(path, buffer);
 if (result.Count > 0) Console.WriteLine(buffer[0].Score);
 ```
 
-Reuse the buffer across predictions. Only the first `Count` entries are valid. Paths over 512 inputs allocate a temporary length array. Keep model edits separate from concurrent reads. Use `AddExample(label, path)` and `Export()` to personalize and serialize.
+Reuse the buffer across predictions. Only the first `Count` entries are valid. Paths over 512 inputs allocate a temporary length array. Keep model edits separate from concurrent reads. Use `AddExample(label, path)`, `AddClass(label, path)`, and `Export()` to personalize, define new classes, and serialize.
 
 ### TypeScript
 
@@ -63,6 +63,8 @@ reader.addExample("rise", [[0, 41], [68, 41], [68, 0], [100, 0]]);
 console.log(new Recognizer(reader.export()).predict(path).label); // rise
 ```
 
+Use `addClass(label, path)` to register a new class at runtime.
+
 ### Python
 
 ```sh
@@ -72,7 +74,7 @@ python3 python/personalize.py
 python3 python/evaluate.py models/default.json --data tests/labeled.json
 ```
 
-Bring your own JSON array of records with `points` and `label`. Use `null` for gestures outside your vocabulary. Keep evaluation strokes separate from examples you teach. For a human study, split by participant and document input devices, prompts and consent.
+In Python, `Recognizer` exposes `add_example(label, path)`, `add_class(label, path)`, `predict(path)`, and `export()` (returning a deep copy of the model dictionary). Bring your own JSON array of records with `points` and `label`. Use `null` for gestures outside your vocabulary. Keep evaluation strokes separate from examples you teach. For a human study, split by participant and document input devices, prompts and consent.
 
 ## What counts as a match?
 

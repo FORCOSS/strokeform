@@ -65,3 +65,55 @@ test("validation and isolated personalization", () => {
   ]);
   assert.equal(r.export().classes.rise.length, model.classes.rise.length + 1);
 });
+
+test("addClass validates identifiers, duplicates, and strokes", () => {
+  const r = new Recognizer(model);
+  const spiral = [
+    [0, 0],
+    [100, 0],
+    [100, 100],
+    [20, 100],
+    [20, 35],
+    [70, 35],
+  ];
+  for (const badName of ["", "Spiral", "1bad", "bad_name", "-dash", "a".repeat(33), null, 42]) {
+    assert.throws(() => r.addClass(badName, spiral));
+  }
+  assert.throws(() => r.addClass("rise", spiral));
+  for (const badPath of [[], [[0, 0]], [[0, 0], [0, 0]], [[0, 0], [Infinity, 0]], [[0, 0], [NaN, 1]]]) {
+    assert.throws(() => r.addClass("spiral", badPath));
+  }
+  assert.equal("spiral" in r.export().classes, false);
+
+  const mutable = spiral.map(([x, y]) => [x, y]);
+  r.addClass("spiral", mutable);
+  mutable[0][0] = 9999;
+
+  assert.throws(() => r.addClass("spiral", spiral));
+  assert.equal(r.predict(spiral).label, "spiral");
+
+  const reloaded = new Recognizer(r.export());
+  assert.equal(reloaded.predict(spiral).label, "spiral");
+  assert.equal(reloaded.export().classes.spiral.length, 1);
+  assert.deepEqual(reloaded.export().classes.spiral[0][0], [0, 0]);
+
+  reloaded.addExample("spiral", [
+    [0, 0],
+    [95, 0],
+    [95, 95],
+    [25, 95],
+    [25, 40],
+    [65, 40],
+  ]);
+  assert.equal(reloaded.export().classes.spiral.length, 2);
+
+  reloaded.addClass("a", [
+    [0, 0],
+    [10, 50],
+  ]);
+  reloaded.addClass("a".repeat(32), [
+    [0, 0],
+    [50, 10],
+  ]);
+  assert.equal(Object.keys(reloaded.export().classes).length, 11);
+});

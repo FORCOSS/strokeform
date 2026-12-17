@@ -23,8 +23,8 @@ public static class Stroke
             double dx = path[i].X - path[i - 1].X, dy = path[i].Y - path[i - 1].Y;
             lengths[i] = lengths[i - 1] + Math.Sqrt(dx * dx + dy * dy);
         }
-        double total = lengths[^1];
-        if (!double.IsFinite(total) || total < 1e-8) return false;
+        double total = lengths[lengths.Length - 1];
+        if (!IsFinite(total) || total < 1e-8) return false;
 
         int right = 1;
         for (int i = 0; i < Samples; i++)
@@ -54,4 +54,6 @@ public static class Stroke
                                   (points[i].Y - top - height / 2) / scale);
         return true;
     }
+
+    private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 }

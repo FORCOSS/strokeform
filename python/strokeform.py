@@ -82,11 +82,24 @@ class Recognizer:
             raise ValueError("Invalid stroke")
         return unit
 
+    def add_class(self, label, path):
+        if not isinstance(label, str) or not re.fullmatch(
+            "[a-z][a-z0-9-]{0,31}", label
+        ):
+            raise ValueError("Invalid class")
+        if label in self.centers:
+            raise ValueError("Class already exists")
+        self.centers[label] = [self._unit(path)]
+        self.model["classes"][label] = [deepcopy(path)]
+
     def add_example(self, label, path):
         if label not in self.centers:
             raise ValueError("Unknown class")
         self.centers[label].append(self._unit(path))
         self.model["classes"][label].append(deepcopy(path))
+
+    def export(self):
+        return deepcopy(self.model)
 
     def predict(self, path):
         points = normalize(path)

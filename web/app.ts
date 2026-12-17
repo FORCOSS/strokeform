@@ -3,6 +3,7 @@ import {
   Recognizer,
   normalize,
   resample,
+  type Model,
   type Point,
   type Stroke,
 } from "../src/index";
@@ -17,9 +18,20 @@ const canvas = byId<HTMLCanvasElement>("canvas");
 const ctx = canvas.getContext("2d")!;
 const dots = byId<HTMLInputElement>("dots");
 const dialog = byId<HTMLDialogElement>("dialog");
+const teachForm = dialog.querySelector("form")!;
 const select = byId<HTMLSelectElement>("class");
+const newClassWrap = byId("newClassWrap");
+const newClassInput = byId<HTMLInputElement>("newClass");
+const newClassHint = byId("newClassHint");
+const addButton = dialog.querySelector<HTMLButtonElement>('button[value="add"]')!;
+const cancelButton = dialog.querySelector<HTMLButtonElement>(
+  'button[value="cancel"]',
+)!;
 const file = byId<HTMLInputElement>("file");
 const title = (name: string) => name[0].toUpperCase() + name.slice(1);
+const CLASS_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+type Snapshot = { model: Model; changed: boolean; selected: string };
+const undoStack: Snapshot[] = [];
 let engine = new Recognizer(initial);
 let path: Point[] = [];
 let frame: Point | null = null;
@@ -27,6 +39,69 @@ let selected = "";
 let drawing: number | null = null;
 let animation = 0;
 let changed = false;
+
+function pushUndo() {
+  undoStack.push({ model: engine.export(), changed, selected });
+  if (undoStack.length > 20) undoStack.shift();
+}
+
+function validateNewClass(showEmptyError = false): boolean {
+  const classes = engine.export().classes;
+  if (Object.keys(classes).length >= 32) {
+    newClassInput.setAttribute("aria-invalid", "true");
+    newClassHint.textContent = "Maximum of 32 classes reached.";
+    newClassHint.classList.add("error");
+    addButton.disabled = true;
+    return false;
+  }
+  const name = newClassInput.value;
+  if (!name) {
+    newClassInput.setAttribute(
+      "aria-invalid",
+      showEmptyError ? "true" : "false",
+    );
+    newClassHint.textContent = showEmptyError
+      ? "Enter a class name (lowercase a-z, 0-9, -)."
+      : "Lowercase a-z, digits, hyphens (max 32 chars).";
+    newClassHint.classList.toggle("error", showEmptyError);
+    addButton.disabled = true;
+    return false;
+  }
+  if (!CLASS_NAME.test(name)) {
+    newClassInput.setAttribute("aria-invalid", "true");
+    newClassHint.textContent =
+      "Start with a-z; use only lowercase letters, digits, or hyphens.";
+    newClassHint.classList.add("error");
+    addButton.disabled = true;
+    return false;
+  }
+  if (Object.hasOwn(classes, name)) {
+    newClassInput.setAttribute("aria-invalid", "true");
+    newClassHint.textContent = `Class "${name}" already exists.`;
+    newClassHint.classList.add("error");
+    addButton.disabled = true;
+    return false;
+  }
+  newClassInput.setAttribute("aria-invalid", "false");
+  newClassHint.textContent = `New class "${title(name)}" ready.`;
+  newClassHint.classList.remove("error");
+  addButton.disabled = false;
+  return true;
+}
+
+function syncDialogMode() {
+  const creating = select.value === "__new__";
+  newClassWrap.hidden = !creating;
+  if (creating) {
+    validateNewClass(false);
+    newClassInput.focus();
+  } else {
+    newClassInput.setAttribute("aria-invalid", "false");
+    newClassHint.textContent = "";
+    newClassHint.classList.remove("error");
+    addButton.disabled = false;
+  }
+}
 
 function displayPoints(): Point[] {
   const w = canvas.clientWidth,
@@ -143,6 +218,7 @@ function library() {
     Object.values(classes).flat().length +
     " examples · 48 points";
   button("reset").disabled = !changed;
+  button("undoTeach").disabled = !undoStack.length;
   byId("library").replaceChildren();
   select.replaceChildren();
   for (const name of names) {
@@ -161,6 +237,7 @@ function library() {
     byId("library").append(el);
     select.add(new Option(title(name), name));
   }
+  select.add(new Option("+ New class…", "__new__"));
 }
 
 function position(event: PointerEvent): Point {
@@ -218,25 +295,53 @@ button("replay").onclick = () => {
 };
 button("teach").onclick = () => {
   select.value = engine.predict(path).ranking[0].label;
+  newClassInput.value = "";
+  syncDialogMode();
   dialog.returnValue = "cancel";
   dialog.showModal();
+};
+select.onchange = () => syncDialogMode();
+newClassInput.oninput = () => validateNewClass(true);
+cancelButton.onclick = () => dialog.close("cancel");
+dialog.oncancel = () => {
+  dialog.returnValue = "cancel";
+};
+teachForm.onsubmit = (e) => {
+  if (select.value === "__new__" && !validateNewClass(true)) {
+    e.preventDefault();
+    newClassInput.focus();
+  }
 };
 dialog.onclose = () => {
   if (dialog.returnValue !== "add") return;
   const candidate = new Recognizer(engine.export());
-  candidate.addExample(select.value, path);
-  if (new Blob([JSON.stringify(candidate.export())]).size > 2_000_000) {
-    byId("message").textContent =
-      "This example would exceed the 2 MB model limit.";
+  const creating = select.value === "__new__";
+  const target = creating ? newClassInput.value : select.value;
+  try {
+    if (creating) candidate.addClass(target, path);
+    else candidate.addExample(target, path);
+  } catch {
+    byId("message").textContent = "Cannot teach this stroke or class name.";
     return;
   }
+  const classes = candidate.export().classes;
+  if (
+    Object.keys(classes).length > 32 ||
+    new Blob([JSON.stringify(candidate.export())]).size > 2_000_000
+  ) {
+    byId("message").textContent =
+      "This example would exceed the library limit (32 classes / 2 MB).";
+    return;
+  }
+  pushUndo();
   engine = candidate;
-  const name = title(select.value);
   changed = true;
+  if (creating) selected = target;
   library();
   update();
-  byId("message").textContent =
-    "Example added to " + name + ". Export to save it on this device.";
+  byId("message").textContent = creating
+    ? `Class ${title(target)} added. Export to save it on this device.`
+    : `Example added to ${title(target)}. Export to save it on this device.`;
 };
 button("export").onclick = () => {
   const url = URL.createObjectURL(
@@ -267,6 +372,7 @@ file.onchange = async () => {
       !confirm("Replace your current model? Unsaved examples will be lost.")
     )
       return;
+    undoStack.length = 0;
     engine = next;
     changed = true;
     library();
@@ -276,14 +382,30 @@ file.onchange = async () => {
       "Cannot load model. Use strokeform/1 JSON up to 2 MB and 32 classes.";
   }
 };
+button("undoTeach").onclick = () => {
+  const prev = undoStack.pop();
+  if (!prev) return;
+  engine = new Recognizer(prev.model);
+  changed = prev.changed;
+  selected = prev.selected;
+  library();
+  update();
+  byId("message").textContent = "Last taught stroke undone.";
+};
 button("reset").onclick = () => {
   if (!confirm("Restore the original model and discard unsaved changes?"))
     return;
+  undoStack.length = 0;
   engine = new Recognizer(initial);
   changed = false;
   library();
   show("loop", engine.export().classes.loop[0]);
 };
+window.addEventListener("beforeunload", (e) => {
+  if (!changed) return;
+  e.preventDefault();
+  e.returnValue = "";
+});
 library();
 show(
   "loop",

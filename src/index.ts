@@ -64,6 +64,8 @@ function unit(stroke: Stroke) {
   return points;
 }
 
+const CLASS_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+
 export class Recognizer {
   readonly #model: Model;
   readonly #centers = new Map<string, Stroke[]>();
@@ -84,14 +86,18 @@ export class Recognizer {
       throw new Error("Invalid model");
     this.#model = structuredClone(model);
     for (const [label, paths] of Object.entries(this.#model.classes)) {
-      if (
-        !/^[a-z][a-z0-9-]{0,31}$/.test(label) ||
-        !Array.isArray(paths) ||
-        !paths.length
-      )
+      if (!CLASS_NAME.test(label) || !Array.isArray(paths) || !paths.length)
         throw new Error("Invalid class");
       this.#centers.set(label, paths.map(unit));
     }
+  }
+
+  addClass(label: string, path: Stroke) {
+    if (typeof label !== "string" || !CLASS_NAME.test(label))
+      throw new Error("Invalid class");
+    if (this.#centers.has(label)) throw new Error("Class already exists");
+    this.#centers.set(label, [unit(path)]);
+    this.#model.classes[label] = [structuredClone(path)];
   }
 
   addExample(label: string, path: Stroke) {

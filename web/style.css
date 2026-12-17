@@ -530,14 +530,27 @@ footer {
   overflow: visible;
   color: #233c93;
 }
+[hidden] {
+  display: none !important;
+}
 footer {
   padding-bottom: 12px;
   font-size: 13px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }
 footer button {
   padding: 0 10px;
-  margin-right: -10px;
   font-size: 13px;
+}
+footer button:last-child {
+  margin-right: -10px;
 }
 #message:not(:empty) {
   margin-top: 30px;
@@ -558,14 +571,38 @@ dialog label {
   display: block;
   margin: 20px 0 8px;
 }
-dialog select {
+dialog select,
+dialog input[type="text"] {
   width: 100%;
   padding: 10px;
-  margin-bottom: 24px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+dialog select {
+  margin-bottom: 18px;
+}
+#newClassWrap {
+  margin-bottom: 18px;
+}
+#newClassWrap label {
+  margin: 0 0 8px;
+}
+#newClass[aria-invalid="true"] {
+  border-color: #8e471b;
+}
+.field-hint {
+  font-size: 12px;
+  min-height: 18px;
+  margin-top: 6px;
+}
+.field-hint.error {
+  color: #8e471b;
+}
 dialog .tools {
+  margin-top: 6px;
   justify-content: flex-end;
 }
 #guide p {
