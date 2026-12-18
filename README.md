@@ -8,7 +8,7 @@ Recognize a gesture from one ordered list of 2D points. C#, TypeScript and Pytho
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/sketchbook.png">
-  <img src="docs/preview.webp" width="800" alt="Drawing a step, recognizing Rise and replaying two other gestures in Strokeform.">
+  <img src="docs/preview.webp" width="800" alt="Drawing Rise with 48 resampled points, replaying Loop, and teaching a new Bolt gesture class in Strokeform.">
 </picture>
 
 ## Try it
